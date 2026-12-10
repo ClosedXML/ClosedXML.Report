@@ -234,6 +234,55 @@ namespace ClosedXML.Report.Tests
         }
 
         [Fact]
+        public void DateOnly_and_TimeOnly_values_should_be_written_as_dates_and_times()
+        {
+            var wb = new XLWorkbook();
+            var ws = wb.AddWorksheet("Sheet1");
+            ws.Cell("A1").Value = "{{Date}}";
+            ws.Cell("A1").Style.NumberFormat.Format = "ddd, dd.MM.yyyy";
+            ws.Cell("B1").Value = "{{Time}}";
+            ws.Cell("B1").Style.NumberFormat.Format = "hh:mm";
+            ws.Cell("A3").Value = "{{item.Date}}";
+            ws.Cell("A3").Style.NumberFormat.Format = "ddd, dd.MM.yyyy";
+            ws.Cell("B3").Value = "{{item.Time}}";
+            ws.Cell("B3").Style.NumberFormat.Format = "hh:mm";
+            ws.Range("A3:B4").AddToNamed("Items");
+
+            var template = new XLTemplate(wb);
+            template.AddVariable(new
+            {
+                Date = new DateOnly(2025, 3, 23),
+                Time = new TimeOnly(8, 30),
+                Items = new[]
+                {
+                    new { Date = new DateOnly(2025, 3, 24), Time = new TimeOnly(12, 15) },
+                    new { Date = new DateOnly(2025, 3, 25), Time = new TimeOnly(17, 45) },
+                }
+            });
+            template.Generate();
+
+            ws.Cell("A1").DataType.Should().Be(XLDataType.DateTime);
+            ws.Cell("A1").GetDateTime().Should().Be(new DateTime(2025, 3, 23));
+            ws.Cell("A1").Style.NumberFormat.Format.Should().Be("ddd, dd.MM.yyyy");
+            ws.Cell("B1").DataType.Should().Be(XLDataType.TimeSpan);
+            ws.Cell("B1").GetTimeSpan().Should().Be(new TimeSpan(8, 30, 0));
+            ws.Cell("B1").Style.NumberFormat.Format.Should().Be("hh:mm");
+
+            ws.Cell("A3").DataType.Should().Be(XLDataType.DateTime);
+            ws.Cell("A3").GetDateTime().Should().Be(new DateTime(2025, 3, 24));
+            ws.Cell("A3").Style.NumberFormat.Format.Should().Be("ddd, dd.MM.yyyy");
+            ws.Cell("A4").DataType.Should().Be(XLDataType.DateTime);
+            ws.Cell("A4").GetDateTime().Should().Be(new DateTime(2025, 3, 25));
+            ws.Cell("A4").Style.NumberFormat.Format.Should().Be("ddd, dd.MM.yyyy");
+            ws.Cell("B3").DataType.Should().Be(XLDataType.TimeSpan);
+            ws.Cell("B3").GetTimeSpan().Should().Be(new TimeSpan(12, 15, 0));
+            ws.Cell("B3").Style.NumberFormat.Format.Should().Be("hh:mm");
+            ws.Cell("B4").DataType.Should().Be(XLDataType.TimeSpan);
+            ws.Cell("B4").GetTimeSpan().Should().Be(new TimeSpan(17, 45, 0));
+            ws.Cell("B4").Style.NumberFormat.Format.Should().Be("hh:mm");
+        }
+
+        [Fact]
         public void XLTemplateWithNoWorkbookFails()
         {
             IXLWorkbook wb = null;

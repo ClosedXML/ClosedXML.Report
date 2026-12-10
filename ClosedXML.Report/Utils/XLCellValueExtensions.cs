@@ -28,7 +28,25 @@ internal static class XLCellValueConverter
             float number => number,
             double number => number,
             decimal number => number,
-            _ => Convert.ToString(obj, provider)
+            _ => FromOtherObject(obj, provider)
         };
+    }
+
+    private static XLCellValue FromOtherObject(object obj, IFormatProvider provider)
+    {
+        // DateOnly and TimeOnly are only available since .NET 6, while the library targets .NET Standard,
+        // so they are recognized by name. Like DateTime and TimeSpan, they must be written as dates and times,
+        // not as text, for the number format of the cell to apply to them.
+        switch (obj.GetType().FullName)
+        {
+            case "System.DateOnly":
+                dynamic date = obj;
+                return new DateTime(date.Year, date.Month, date.Day);
+            case "System.TimeOnly":
+                dynamic time = obj;
+                return (TimeSpan)time.ToTimeSpan();
+            default:
+                return Convert.ToString(obj, provider);
+        }
     }
 }
