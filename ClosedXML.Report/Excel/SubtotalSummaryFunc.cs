@@ -19,10 +19,10 @@ namespace ClosedXML.Report.Excel
             {"min", new FuncData<MinAggregator>(5)},
             {"product", new FuncData<ProductAggregator>(6)},
             {"stdev", new FuncData<StDevAggregator>(7)},
-            /*{"stdevp", new FuncData(8)},*/
+            {"stdevp", new FuncData<StDevPAggregator>(8)},
             {"sum", new FuncData<SumAggregator>(9)},
-            {"var", new FuncData<StDevAggregator>(10)},
-            /*{"varp", new FuncData(11)}*/
+            {"var", new FuncData<VarAggregator>(10)},
+            {"varp", new FuncData<VarPAggregator>(11)}
         };
 
         private static IFuncData<IAggregator> GetFunc(string funcName)
@@ -259,6 +259,8 @@ namespace ClosedXML.Report.Excel
         // выборочная дисперсия
         private class VarAggregator : AverageAggregator
         {
+            protected virtual int Divisor { get { return List.Count - 1; } }
+
             public override object Result
             {
                 get
@@ -271,13 +273,30 @@ namespace ClosedXML.Report.Excel
                         sum += Math.Pow(v - avg, 2);
                     }
 
-                    return sum / (List.Count - 1);
+                    return sum / Divisor;
                 }
             }
         }
 
         // Стандартное отклонение
         private class StDevAggregator : VarAggregator
+        {
+            public override object Result
+            {
+                get
+                {
+                    dynamic stdev = base.Result;
+                    return Math.Sqrt(stdev);
+                }
+            }
+        }
+
+        private class VarPAggregator : VarAggregator
+        {
+            protected override int Divisor { get { return List.Count; } }
+        }
+
+        private class StDevPAggregator : VarPAggregator
         {
             public override object Result
             {
